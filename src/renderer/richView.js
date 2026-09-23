@@ -442,6 +442,39 @@ function scheduleRichVirtualRender(pane) {
   });
 }
 
+// Last source row at the bottom of the viewport; Infinity once the viewport
+// reaches past the rendered window into the bottom spacer.
+function lastVisibleRowY(pane) {
+  const rv = pane.richView;
+  const win = pane.richVirtual.windowEl;
+  const viewBottom = rv.scrollTop + rv.clientHeight;
+  if (!win || win.offsetTop + win.offsetHeight < viewBottom) return Infinity;
+  for (let i = win.children.length - 1; i >= 0; i--) {
+    const el = win.children[i];
+    if (!(el instanceof HTMLElement) || el.offsetTop >= viewBottom) continue;
+    const y = parseInt(el.dataset.yEnd || el.dataset.y);
+    if (!Number.isNaN(y)) return y;
+  }
+  return -Infinity;
+}
+
+// Whether the rendered window still reaches `margin` rows past both edges of
+// the viewport. topY (the first visible row) settles the top edge, but the
+// bottom edge needs its own check: a tall viewport, or rows drawn shorter than
+// a terminal row (joined soft wraps, typeset math), shows more than `margin`
+// rows at once, and the view would scroll into the empty spacer.
+function richWindowCoversViewport(pane, topY) {
+  const v = pane.richVirtual;
+  if (v.renderedStartY == null || v.renderedEndY == null) return false;
+  const margin = Math.max(1, Math.floor(v.overscanRows / 2));
+  const atTopEdge = v.renderedStartY <= v.sourceStartY;
+  const atBottomEdge = v.renderedEndY >= v.sourceEndY;
+  const lowerBound = atTopEdge ? v.sourceStartY : v.renderedStartY + margin;
+  const upperBound = atBottomEdge ? v.sourceEndY : v.renderedEndY - margin;
+  if (topY < lowerBound || topY > upperBound) return false;
+  return atBottomEdge || lastVisibleRowY(pane) <= upperBound;
+}
+
 function onRichVirtualScroll(pane) {
   const v = pane.richVirtual;
   if (!v || !v.active) return;
@@ -450,14 +483,7 @@ function onRichVirtualScroll(pane) {
   let targetY;
   if (anchor) targetY = anchor.y;
   else targetY = scrollTopToRow(rv.scrollTop, v.sourceStartY, v.averageRowHeight);
-  if (v.renderedStartY != null && v.renderedEndY != null) {
-    const margin = Math.max(1, Math.floor(v.overscanRows / 2));
-    const atTopEdge = v.renderedStartY <= v.sourceStartY;
-    const atBottomEdge = v.renderedEndY >= v.sourceEndY;
-    const lowerBound = atTopEdge ? v.sourceStartY : v.renderedStartY + margin;
-    const upperBound = atBottomEdge ? v.sourceEndY : v.renderedEndY - margin;
-    if (targetY >= lowerBound && targetY <= upperBound) return;
-  }
+  if (richWindowCoversViewport(pane, targetY)) return;
   renderRichVirtualWindow(pane, targetY, anchor);
   prioritizeKatexQueue(pane.richView);
   applyCurrentRichSearchHighlights(pane, pane.richVirtual && pane.richVirtual.renderToken);
@@ -510,6 +536,10 @@ function refreshRichViewAfterLayout(pane, opts = {}) {
     const anchor = findFirstVisibleAnchor(pane);
     if (current.sourceBuffer) {
       remeasureRichVirtualWindow(pane, anchor);
+      // A taller pane can reach past the window without any scrolling.
+      if (anchor && !richWindowCoversViewport(pane, anchor.y)) {
+        renderRichVirtualWindow(pane, anchor.y, anchor);
+      }
       prioritizeKatexQueue(pane.richView);
       return;
     }
