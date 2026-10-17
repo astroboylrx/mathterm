@@ -1,4 +1,4 @@
-const { bufferLineToSemanticTextPreserveSpaces } = require('./bufferText');
+const { bufferLineToSemanticText, bufferLineToSemanticTextPreserveSpaces } = require('./bufferText');
 
 const PROMPT_SNAPSHOT_MAX_CHARS = 16 * 1024;
 const PROMPT_TEXT_TOO_LARGE = Symbol('prompt-text-too-large');
@@ -97,8 +97,30 @@ function promptMarkerSnapshotMatches(buf, entry) {
   return text == null || text === entry.snapshotText;
 }
 
+// Rows to scan when rebuilding prompt tracking: the retained scrollback plus
+// the viewport. buf.length already counts both, and getLine() does not check
+// bounds -- past the end it reads stale rows out of xterm's circular storage.
+function promptScanRange(buf, scrollback) {
+  return { startY: Math.max(0, buf.baseY - scrollback), endY: buf.length - 1 };
+}
+
+// Rows that start a prompt, found by the prompt's text prefix (user@host) for
+// shells that send no OSC 133 marks.
+function findPrefixPromptRows(buf, prefix, startY, endY) {
+  const rows = [];
+  for (let y = startY; y <= endY; y++) {
+    let line;
+    try { line = buf.getLine(y); } catch { line = null; }
+    if (!line || line.isWrapped) continue;
+    if (bufferLineToSemanticText(line).trimStart().startsWith(prefix)) rows.push(y);
+  }
+  return rows;
+}
+
 module.exports = {
   isPromptLine,
+  promptScanRange,
+  findPrefixPromptRows,
   markerLine,
   wrappedRangeForLine,
   promptMarkerTextRange,

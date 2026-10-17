@@ -155,7 +155,9 @@ function tabTrackTitle(tab, data) {
 
   if (changed) refreshTabTitle(tab);
 
-  if (!tab._titleBuf.includes('\x1b]')) tab._titleBuf = '';
+  // Keep only an OSC still in progress. A chunk can also end on the ESC that
+  // opens one, before its ']' arrives.
+  if (!tab._titleBuf.includes('\x1b]')) tab._titleBuf = tab._titleBuf.endsWith('\x1b') ? '\x1b' : '';
 }
 
 module.exports = { tabTrackTitle, computeTabTitle, refreshTabTitle, updateTabBar, formatTabCwd, resolveTildePath };

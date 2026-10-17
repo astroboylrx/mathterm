@@ -1,5 +1,8 @@
 const assert = require('assert');
+const { Terminal } = require('@xterm/headless');
 const {
+  promptScanRange,
+  findPrefixPromptRows,
   promptMarkerSemanticText,
   capturePromptMarkerSnapshot,
   promptMarkerSnapshotMatches,
@@ -131,4 +134,37 @@ testWhitespacePlacementAcrossReflowIsIgnored();
 testMissingSnapshotRemainsValid();
 testOversizedRewriteInvalidatesSmallSnapshot();
 
-console.log('promptTrack tests passed');
+// Once the scrollback is full, xterm's storage wraps around and getLine() past
+// the end returns old rows instead of nothing. The rebuild range must stop at
+// the last real row, or those reads become prompts that do not exist.
+async function testPrefixScanStaysInsideFullBuffer() {
+  const scrollback = 50;
+  const term = new Terminal({ cols: 40, rows: 5, scrollback, allowProposedApi: true });
+  let text = '';
+  for (let i = 0; i < 120; i++) text += `user@host:~$ cmd ${i}\r\noutput ${i}\r\n`;
+  await new Promise(resolve => term.write(text, resolve));
+  const buf = term.buffer.active;
+  assert.strictEqual(buf.length, scrollback + 5);
+
+  const { startY, endY } = promptScanRange(buf, scrollback);
+  assert.strictEqual(startY, 0);
+  assert.strictEqual(endY, buf.length - 1);
+  const rows = findPrefixPromptRows(buf, 'user@host', startY, endY);
+  const expected = [];
+  for (let y = 0; y < buf.length; y++) {
+    if (buf.getLine(y).translateToString(true).startsWith('user@host')) expected.push(y);
+  }
+  assert.deepStrictEqual(rows, expected);
+
+  // The old bound, baseY + length - 1, read stale rows past the end.
+  const stale = findPrefixPromptRows(buf, 'user@host', 0, buf.baseY + buf.length - 1);
+  assert.ok(stale.some(y => y >= buf.length));
+  term.dispose();
+}
+
+testPrefixScanStaysInsideFullBuffer().then(() => {
+  console.log('promptTrack tests passed');
+}).catch(err => {
+  console.error(err);
+  process.exit(1);
+});

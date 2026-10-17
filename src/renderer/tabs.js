@@ -24,11 +24,12 @@ const { settings, isMac, requestMenuRebuild } = require('./settings');
 const { parseShortcut, matchShortcut } = require('./keybindings');
 const { applyZoomToTab, isZoomShortcut } = require('./zoom');
 const { escapeHtml } = require('./ansi');
-const { bufferLineToSemanticText } = require('./bufferText');
 const {
   markerLine,
   capturePromptMarkerSnapshot,
-  promptMarkerSnapshotMatches
+  promptMarkerSnapshotMatches,
+  promptScanRange,
+  findPrefixPromptRows
 } = require('./promptTrack');
 const { PaneSession } = require('./paneSession');
 const { TabWorkspace } = require('./workspace');
@@ -877,19 +878,13 @@ function rebuildPromptTrackingFromBuffer(pane) {
   if (!entries.length && !prefix) return;
 
   const buf = pane.term.buffer.active;
-  const startY = Math.max(0, buf.baseY - settings.scrollback);
-  const endY = buf.baseY + buf.length - 1;
+  const { startY, endY } = promptScanRange(buf, settings.scrollback);
   pane._promptYSet.clear();
   pane._promptStartYSet.clear();
 
   const rebuiltFromMarkers = rebuildPromptTrackingFromMarkers(pane, buf, startY, endY);
   if (prefix) {
-    for (let y = startY; y <= endY; y++) {
-      let line;
-      try { line = buf.getLine(y); } catch { line = null; }
-      if (!line || line.isWrapped) continue;
-      const text = bufferLineToSemanticText(line).trimStart();
-      if (!text.startsWith(prefix)) continue;
+    for (const y of findPrefixPromptRows(buf, prefix, startY, endY)) {
       pane._promptYSet.add(y);
       pane._promptStartYSet.add(y);
     }
