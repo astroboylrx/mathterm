@@ -10,7 +10,9 @@ const DEFAULT_SHORTCUTS = createDefaultShortcuts(isMac);
 const DEFAULTS = {
   scrollback: 16384,
   fontSize: 16,
-  fontFamily: '"JetBrainsMono Nerd Font Mono", monospace',
+  fontFamily: '"JuliaMono Nerd Font Mono", monospace',
+  // Terminal row height as a multiple of the font's; JuliaMono reads cramped at 1.
+  lineHeight: 1.2,
   autoRender: false,
   autoRenderDelay: 1500,
   mathSymbolSearch: true,
@@ -36,6 +38,22 @@ const DEFAULTS = {
 };
 
 const LEGACY_KEYS = ['bg', 'fg', 'cursor'];
+// Earlier releases bundled and defaulted to JetBrains Mono. A saved value that
+// is still that default follows the bundled font; any other value is the
+// user's choice and is kept.
+const LEGACY_DEFAULT_FONT_FAMILIES = ['"JetBrainsMono Nerd Font Mono", monospace'];
+const LINE_HEIGHT_MIN = 1;
+const LINE_HEIGHT_MAX = 2;
+
+function sanitizeLineHeight(value) {
+  const n = Number(value);
+  if (value === null || value === '' || !Number.isFinite(n)) return DEFAULTS.lineHeight;
+  return Math.min(LINE_HEIGHT_MAX, Math.max(LINE_HEIGHT_MIN, Math.round(n * 100) / 100));
+}
+
+function needsFontFamilyMigration(incoming) {
+  return LEGACY_DEFAULT_FONT_FAMILIES.includes(incoming && incoming.fontFamily);
+}
 
 function migrateShortcutDefaults(shortcuts) {
   if (shortcuts.prevPrompt === LEGACY_T14_SHORTCUTS.prevPrompt) {
@@ -79,6 +97,10 @@ function mergeIncoming(incoming) {
     ...DEFAULTS,
     ...cleaned,
     shortcuts,
+    fontFamily: typeof cleaned.fontFamily === 'string' && cleaned.fontFamily.trim()
+      && !needsFontFamilyMigration(cleaned)
+      ? cleaned.fontFamily : DEFAULTS.fontFamily,
+    lineHeight: sanitizeLineHeight(cleaned.lineHeight),
     latexMacros: typeof cleaned.latexMacros === 'string' ? cleaned.latexMacros : DEFAULTS.latexMacros,
     mathBlockDetection: cleaned.mathBlockDetection === 'rules' ? 'rules' : 'model',
     captureMathViews: cleaned.captureMathViews === true,
@@ -97,7 +119,8 @@ function loadSettings() {
   const needsCopyOnSelectMigration = isMac
     && incoming._copyOnSelectDefaultVersion !== 2
     && incoming.copyOnSelect === false;
-  if (raw === null || !incoming.shortcuts || hasLegacy || needsShortcutMigration(incoming) || needsCopyOnSelectMigration) {
+  if (raw === null || !incoming.shortcuts || hasLegacy || needsShortcutMigration(incoming) || needsCopyOnSelectMigration
+    || needsFontFamilyMigration(incoming)) {
     try { saveSettingsFile(merged); } catch {}
   }
   return merged;

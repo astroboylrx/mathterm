@@ -728,7 +728,7 @@ const liveWorkspaceToken = new URLSearchParams(window.location.search).get('live
 
 (async () => {
   const sz = settings.fontSize;
-  const fam = '"JetBrainsMono Nerd Font Mono"';
+  const fam = '"JuliaMono Nerd Font Mono"';
   const loadFonts = Promise.all([
     document.fonts.load(`${sz}px ${fam}`),
     document.fonts.load(`bold ${sz}px ${fam}`),

@@ -32,6 +32,7 @@ function applySettings() {
   applyButtonTitles();
   forEachPane((pane) => {
     pane.term.options.fontFamily = settings.fontFamily;
+    pane.term.options.lineHeight = settings.lineHeight;
     pane.term.options.theme = {
       background: c.bg,
       foreground: c.fg,

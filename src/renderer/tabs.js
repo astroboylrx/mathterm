@@ -533,6 +533,7 @@ function createPaneTerminal(pane, opts = {}) {
     rows: Number.isInteger(opts.rows) && opts.rows > 0 ? opts.rows : undefined,
     fontFamily: settings.fontFamily,
     fontSize: settings.fontSize,
+    lineHeight: settings.lineHeight,
     theme: {
       background: themeColors.bg,
       foreground: themeColors.fg,

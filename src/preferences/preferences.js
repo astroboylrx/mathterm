@@ -94,6 +94,7 @@ function fillForm() {
   $('scrollback').value = settings.scrollback;
   $('fontSize').value = settings.fontSize;
   $('fontFamily').value = settings.fontFamily;
+  $('lineHeight').value = settings.lineHeight;
   $('autoRender').checked = !!settings.autoRender;
   $('autoRenderDelay').value = settings.autoRenderDelay;
   $('mathSymbolSearch').checked = !!settings.mathSymbolSearch;
@@ -126,6 +127,7 @@ function collectForm() {
     scrollback: parseInt($('scrollback').value, 10) || DEFAULTS.scrollback,
     fontSize: parseInt($('fontSize').value, 10) || DEFAULTS.fontSize,
     fontFamily: $('fontFamily').value || DEFAULTS.fontFamily,
+    lineHeight: $('lineHeight').value,
     autoRender: $('autoRender').checked,
     autoRenderDelay: parseInt($('autoRenderDelay').value, 10) || DEFAULTS.autoRenderDelay,
     mathSymbolSearch: $('mathSymbolSearch').checked,
