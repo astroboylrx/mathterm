@@ -1,6 +1,7 @@
 const assert = require('assert');
 const { Terminal } = require('@xterm/headless');
 const {
+  keepLatestRows,
   promptScanRange,
   findPrefixPromptRows,
   promptMarkerSemanticText,
@@ -162,6 +163,21 @@ async function testPrefixScanStaysInsideFullBuffer() {
   term.dispose();
 }
 
+// Same survivors as removing the minimum until `limit` remain, in their
+// original insertion order.
+function testKeepLatestRows() {
+  const removeMinimum = (set, limit) => { while (set.size > limit) set.delete(Math.min(...set)); };
+  for (const [size, limit] of [[0, 5], [5, 5], [6, 5], [40, 7], [3000, 500]]) {
+    const rows = Array.from({ length: size }, (_, i) => (i * 7919) % (size * 3 + 1));
+    const a = new Set(rows);
+    const b = new Set(rows);
+    keepLatestRows(a, limit);
+    removeMinimum(b, limit);
+    assert.deepStrictEqual([...a], [...b], `size ${size}, limit ${limit}`);
+  }
+}
+
+testKeepLatestRows();
 testPrefixScanStaysInsideFullBuffer().then(() => {
   console.log('promptTrack tests passed');
 }).catch(err => {

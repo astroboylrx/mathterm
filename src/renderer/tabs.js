@@ -29,7 +29,8 @@ const {
   capturePromptMarkerSnapshot,
   promptMarkerSnapshotMatches,
   promptScanRange,
-  findPrefixPromptRows
+  findPrefixPromptRows,
+  keepLatestRows
 } = require('./promptTrack');
 const { PaneSession } = require('./paneSession');
 const { TabWorkspace } = require('./workspace');
@@ -118,9 +119,7 @@ function prunePromptTracking(pane, minY) {
   for (const v of pane._promptStartYSet) {
     if (v < minY) pane._promptStartYSet.delete(v);
   }
-  while (pane._promptStartYSet.size > 500) {
-    pane._promptStartYSet.delete(Math.min(...pane._promptStartYSet));
-  }
+  keepLatestRows(pane._promptStartYSet, 500);
   const markerLimit = Math.max(1024, Math.min(8192, Math.floor(settings.scrollback / 2)));
   while (pane._promptMarkerEntries && pane._promptMarkerEntries.length > markerLimit) {
     disposePromptMarkerEntry(pane, pane._promptMarkerEntries[0]);
@@ -400,7 +399,12 @@ function fitPane(pane) {
   try { pane.fitAddon.fit(); } catch {}
   const cols = pane.term.cols;
   const rows = pane.term.rows;
-  if (pane.ptyProc && (cols !== beforeCols || rows !== beforeRows)) {
+  // fit() fires term.onResize, whose handler usually sent this size already;
+  // send it here only if it did not.
+  if (pane.ptyProc && (cols !== beforeCols || rows !== beforeRows)
+    && (pane._ptyCols !== cols || pane._ptyRows !== rows)) {
+    pane._ptyCols = cols;
+    pane._ptyRows = rows;
     try { pane.ptyProc.resize(cols, rows); } catch {}
   }
   try { pane.term.refresh(0, Math.max(0, pane.term.rows - 1)); } catch {}

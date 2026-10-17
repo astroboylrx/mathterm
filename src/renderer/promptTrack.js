@@ -117,8 +117,20 @@ function findPrefixPromptRows(buf, prefix, startY, endY) {
   return rows;
 }
 
+// Drop all but the `limit` largest rows from a Set, in place. One sort, where
+// removing the minimum one row at a time went quadratic once a rebuild found
+// thousands of prompts.
+function keepLatestRows(set, limit) {
+  if (set.size <= limit) return;
+  const cutoff = [...set].sort((a, b) => a - b)[set.size - limit];
+  for (const y of set) {
+    if (y < cutoff) set.delete(y);
+  }
+}
+
 module.exports = {
   isPromptLine,
+  keepLatestRows,
   promptScanRange,
   findPrefixPromptRows,
   markerLine,

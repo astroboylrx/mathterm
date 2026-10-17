@@ -314,12 +314,34 @@ function collectRichLines(tab) {
   return collectLogicalBufferLines(buf, startY, endY);
 }
 
+// Math Mode searches an immutable source -- a frozen snapshot or a rendered
+// file -- and each gets a new richSearchSource object. Its logical lines and
+// the last query's matches are kept on that object, so stepping through
+// matches does not re-read the source, and both go away with it.
+function isImmutableRichSource(tab, source) {
+  if (!source) return false;
+  if (source.type === 'file' || source.type === 'snapshot') return true;
+  const v = tab.richVirtual;
+  return source.type === 'virtual' && !!(v && v.active && v.sourceBuffer);
+}
+
+function collectRichMatches(tab) {
+  const source = tab.richSearchSource;
+  const query = tab.richSearchQuery;
+  const mathSymbolSearch = settings.mathSymbolSearch;
+  const opts = { mathSymbolSearch, normalizeCache: tab.richSearchNormalizeCache };
+  if (!isImmutableRichSource(tab, source)) return collectRichSearchMatches(collectRichLines(tab), query, opts);
+  const hit = source.searchMatches;
+  if (hit && hit.query === query && hit.mathSymbolSearch === mathSymbolSearch) return hit.matches;
+  if (!source.searchLines) source.searchLines = collectRichLines(tab);
+  const matches = collectRichSearchMatches(source.searchLines, query, opts);
+  source.searchMatches = { query, mathSymbolSearch, matches };
+  return matches;
+}
+
 function runRichSearch(tab, direction, options = {}) {
   if (!tab || !tab.richSearchQuery || !isRichSearchMode(tab)) return false;
-  const matches = collectRichSearchMatches(collectRichLines(tab), tab.richSearchQuery, {
-    mathSymbolSearch: settings.mathSymbolSearch,
-    normalizeCache: tab.richSearchNormalizeCache
-  });
+  const matches = collectRichMatches(tab);
   tab.richSearchMatches = matches;
 
   if (!matches.length) {
@@ -613,6 +635,7 @@ function renderRichSearchHighlights(tab = getActivePane(), opts = {}) {
 }
 
 module.exports = {
+  collectRichMatches,
   openSearch,
   closeSearch,
   doSearchNext,
