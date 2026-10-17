@@ -28,6 +28,22 @@
       font-weight: 700;
       font-style: italic;
     }
+    /* CJK fallback: a subset of Sarasa Term SC Nerd (scripts/build-cjk-font.py).
+       An installed full copy is used instead when there is one. */
+    @font-face {
+      font-family: 'Sarasa Term SC Nerd';
+      src: local('Sarasa Term SC Nerd Regular'), local('SarasaTermSCNerd-Regular'),
+        url('../assets/fonts/SarasaTermSCNerd-CJK-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Sarasa Term SC Nerd';
+      src: local('Sarasa Term SC Nerd Bold'), local('SarasaTermSCNerd-Bold'),
+        url('../assets/fonts/SarasaTermSCNerd-CJK-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+    }
     :root {
       --ui-font-size: 12px;
       --tab-bar-height: max(36px, calc(var(--ui-font-size) + 20px));
@@ -85,7 +101,7 @@
     body {
       background: var(--bg);
       color: var(--fg);
-      font-family: 'JuliaMono Nerd Font Mono', monospace;
+      font-family: 'JuliaMono Nerd Font Mono', 'Sarasa Term SC Nerd', monospace;
       height: 100vh;
       display: flex;
       flex-direction: column;

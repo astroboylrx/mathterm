@@ -1,5 +1,5 @@
 const mt = window.mathterm;
-const { state, getActivePane, isRemotePane } = require('./state');
+const { state, getActivePane, isRemotePane, forEachPane } = require('./state');
 const { settings, isMac, applySettings, requestMenuRebuild } = require('./settings');
 const { loadUserThemes } = require('./themes');
 const {
@@ -736,6 +736,15 @@ const liveWorkspaceToken = new URLSearchParams(window.location.search).get('live
   ]).catch(() => {});
   const timeout = new Promise(r => setTimeout(r, 1500));
   await Promise.race([loadFonts, timeout]);
+
+  // xterm's WebGL renderer caches each glyph the first time it draws it, and a
+  // fallback face such as the CJK one loads only when its text first appears.
+  // Redraw once a terminal font arrives, so nothing stays in a stand-in font.
+  document.fonts.addEventListener('loadingdone', e => {
+    const families = settings.fontFamily || '';
+    if (!e.fontfaces.some(face => families.includes(face.family.replace(/["']/g, '')))) return;
+    forEachPane(pane => { try { pane.term.clearTextureAtlas(); } catch {} });
+  });
 
   // Profiles must be known before the first pane spawns; initProfiles falls
   // back to a single default profile when detection fails.

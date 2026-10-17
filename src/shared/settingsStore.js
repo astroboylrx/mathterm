@@ -10,7 +10,7 @@ const DEFAULT_SHORTCUTS = createDefaultShortcuts(isMac);
 const DEFAULTS = {
   scrollback: 16384,
   fontSize: 16,
-  fontFamily: '"JuliaMono Nerd Font Mono", monospace',
+  fontFamily: '"JuliaMono Nerd Font Mono", "Sarasa Term SC Nerd", monospace',
   // Terminal row height as a multiple of the font's; JuliaMono reads cramped at 1.
   lineHeight: 1.2,
   autoRender: false,
@@ -38,10 +38,13 @@ const DEFAULTS = {
 };
 
 const LEGACY_KEYS = ['bg', 'fg', 'cursor'];
-// Earlier releases bundled and defaulted to JetBrains Mono. A saved value that
-// is still that default follows the bundled font; any other value is the
-// user's choice and is kept.
-const LEGACY_DEFAULT_FONT_FAMILIES = ['"JetBrainsMono Nerd Font Mono", monospace'];
+// Earlier defaults: JetBrains Mono, then JuliaMono without the CJK fallback. A
+// saved value that is still one of them follows the bundled fonts; any other
+// value is the user's choice and is kept.
+const LEGACY_DEFAULT_FONT_FAMILIES = [
+  '"JetBrainsMono Nerd Font Mono", monospace',
+  '"JuliaMono Nerd Font Mono", monospace'
+];
 const LINE_HEIGHT_MIN = 1;
 const LINE_HEIGHT_MAX = 2;
 

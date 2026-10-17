@@ -11,13 +11,12 @@ global.window = {
 
 const { DEFAULTS, mergeIncoming } = require('../src/shared/settingsStore');
 
-// The bundled font is the default, and the old bundled default follows it.
-assert.strictEqual(DEFAULTS.fontFamily, '"JuliaMono Nerd Font Mono", monospace');
+// The bundled fonts are the default, and earlier defaults follow them.
+assert.strictEqual(DEFAULTS.fontFamily, '"JuliaMono Nerd Font Mono", "Sarasa Term SC Nerd", monospace');
 assert.strictEqual(mergeIncoming({}).fontFamily, DEFAULTS.fontFamily);
-assert.strictEqual(
-  mergeIncoming({ fontFamily: '"JetBrainsMono Nerd Font Mono", monospace' }).fontFamily,
-  DEFAULTS.fontFamily
-);
+for (const legacy of ['"JetBrainsMono Nerd Font Mono", monospace', '"JuliaMono Nerd Font Mono", monospace']) {
+  assert.strictEqual(mergeIncoming({ fontFamily: legacy }).fontFamily, DEFAULTS.fontFamily, legacy);
+}
 // A font the user chose is kept, even one naming JetBrains Mono.
 assert.strictEqual(mergeIncoming({ fontFamily: '"Fira Code", monospace' }).fontFamily, '"Fira Code", monospace');
 assert.strictEqual(

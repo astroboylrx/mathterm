@@ -14,11 +14,17 @@
       --accent: #51cf66;
       --border: #333;
       --ui-font-size: 16px;
-      --ui-font-family: "JuliaMono Nerd Font Mono", ui-monospace, monospace;
+      --ui-font-family: "JuliaMono Nerd Font Mono", "Sarasa Term SC Nerd", ui-monospace, monospace;
     }
     @font-face {
       font-family: 'JuliaMono Nerd Font Mono';
       src: url('../assets/fonts/JuliaMonoNerdFontMono-Regular.woff2') format('woff2');
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: 'Sarasa Term SC Nerd';
+      src: local('Sarasa Term SC Nerd Regular'), local('SarasaTermSCNerd-Regular'),
+        url('../assets/fonts/SarasaTermSCNerd-CJK-Regular.woff2') format('woff2');
       font-weight: 400;
     }
     * { box-sizing: border-box; }
