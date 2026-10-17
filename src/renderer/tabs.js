@@ -533,9 +533,13 @@ function buildPaneSessionDom(pane, leafEl) {
 function createPaneTerminal(pane, opts = {}) {
   const { resolveTheme, selectionBgFor } = require('./themes');
   const themeColors = resolveTheme(settings.theme);
+  // xterm validates every option it is given, so leave out a size we do not
+  // have rather than pass undefined; fit() sets the real one.
+  const size = {};
+  if (Number.isInteger(opts.cols) && opts.cols > 0) size.cols = opts.cols;
+  if (Number.isInteger(opts.rows) && opts.rows > 0) size.rows = opts.rows;
   const term = new Terminal({
-    cols: Number.isInteger(opts.cols) && opts.cols > 0 ? opts.cols : undefined,
-    rows: Number.isInteger(opts.rows) && opts.rows > 0 ? opts.rows : undefined,
+    ...size,
     fontFamily: settings.fontFamily,
     fontSize: settings.fontSize,
     lineHeight: settings.lineHeight,
