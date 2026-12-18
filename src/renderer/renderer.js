@@ -288,7 +288,7 @@ state.cwdLink.addEventListener('contextmenu', e => {
 });
 document.getElementById('cwd-copy')?.addEventListener('click', () => {
   const cwd = state.cwdContextMenu?.dataset.cwd || state.cwdLink.dataset.cwd || '';
-  if (cwd) window.mathterm.clipboard.writeText(cwd);
+  if (cwd) require('./clipboard').writeClipboardText(cwd);
   hideCwdContextMenu();
   focusActivePaneSurface();
 });

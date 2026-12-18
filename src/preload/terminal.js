@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, clipboard, shell } = require('electron');
+const { contextBridge, ipcRenderer, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -149,8 +149,8 @@ contextBridge.exposeInMainWorld('mathterm', {
   },
 
   clipboard: {
-    readText: () => clipboard.readText(),
-    writeText: (text) => clipboard.writeText(text)
+    readText: () => ipcRenderer.invoke('clipboard-read-text'),
+    writeText: (text) => ipcRenderer.invoke('clipboard-write-text', String(text))
   },
 
   shell: {

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, Notification, screen, shell, webContents } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, Notification, screen, shell, webContents } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -10,6 +10,9 @@ const { SESSION_VERSION, makeCwdAdapter, normalizeSessionData, sanitizeWindow } 
 const { clampRestoredBounds } = require('../shared/windowBounds');
 const { sweepStaleShellShims } = require('./shellShim');
 const { PtyManager } = require('./ptyManager');
+const { createDialogDirs } = require('./dialogDirs');
+
+const dialogDirs = createDialogDirs();
 const { detectShellProfiles } = require('./shellProfiles');
 
 let mainWindow;
@@ -860,6 +863,7 @@ function createStartupWindows() {
 function openFileInMathMode() {
   const win = BrowserWindow.getFocusedWindow() || mainWindow;
   dialog.showOpenDialog(win, {
+    defaultPath: dialogDirs.defaultPath('open'),
     filters: [
       { name: 'Documents', extensions: ['md', 'txt', 'tex', 'markdown'] },
       { name: 'All Files', extensions: ['*'] }
@@ -867,6 +871,7 @@ function openFileInMathMode() {
     properties: ['openFile']
   }).then(result => {
     if (!result.canceled && result.filePaths.length > 0) {
+      dialogDirs.remember('open', result.filePaths[0]);
       sendFocused('open-file', result.filePaths[0]);
     }
   });
@@ -1747,6 +1752,10 @@ ipcMain.on('pane-close', (event, opts = {}) => {
   try { ptyManager.closePane(paneBackendId); } catch {}
 });
 
+ipcMain.handle('clipboard-read-text', () => clipboard.readText());
+
+ipcMain.handle('clipboard-write-text', (event, text) => clipboard.writeText(String(text ?? '')));
+
 ipcMain.handle('export-pdf', async (event) => {
   const wc = event.sender;
   const win = BrowserWindow.fromWebContents(wc);
@@ -1758,10 +1767,11 @@ ipcMain.handle('export-pdf', async (event) => {
     });
     const result = await dialog.showSaveDialog(win, {
       title: 'Export Math View as PDF',
-      defaultPath: 'mathterm-export.pdf',
+      defaultPath: dialogDirs.defaultPath('export', 'mathterm-export.pdf'),
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
     });
     if (result.canceled || !result.filePath) return { canceled: true };
+    dialogDirs.remember('export', result.filePath);
     fs.writeFileSync(result.filePath, data);
     return { path: result.filePath };
   } catch (err) {
@@ -1775,10 +1785,11 @@ ipcMain.handle('save-png', async (event, dataUrl) => {
   try {
     const result = await dialog.showSaveDialog(win, {
       title: 'Export Math View as PNG',
-      defaultPath: 'mathterm-export.png',
+      defaultPath: dialogDirs.defaultPath('export', 'mathterm-export.png'),
       filters: [{ name: 'PNG', extensions: ['png'] }]
     });
     if (result.canceled || !result.filePath) return { canceled: true };
+    dialogDirs.remember('export', result.filePath);
     const base64 = String(dataUrl).split(',')[1] || '';
     fs.writeFileSync(result.filePath, Buffer.from(base64, 'base64'));
     return { path: result.filePath };

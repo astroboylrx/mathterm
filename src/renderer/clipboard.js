@@ -13,9 +13,24 @@ function getSelectionText() {
   return tab.term.getSelection();
 }
 
+function writeClipboardText(text) {
+  return Promise.resolve()
+    .then(() => mt.clipboard.writeText(text))
+    .catch(err => console.error('Clipboard write failed:', err));
+}
+
+function readClipboardText() {
+  return Promise.resolve()
+    .then(() => mt.clipboard.readText())
+    .catch(err => {
+      console.error('Clipboard read failed:', err);
+      return '';
+    });
+}
+
 function doCopy() {
   const text = getSelectionText();
-  if (text) mt.clipboard.writeText(text);
+  if (text) return writeClipboardText(text);
 }
 
 // Bracketed paste markers are only meaningful to an application that asked for
@@ -36,10 +51,10 @@ function preparePasteData(tab, text) {
   return text.replace(/\r?\n/g, '\r');
 }
 
-function doPaste() {
+async function doPaste() {
   const tab = getActivePane();
   if (!tab) return;
-  const text = mt.clipboard.readText();
+  const text = await readClipboardText();
   const search = require('./search');
   if (search.isSearchBarOpen() && search.insertTextIntoSearchInput(text)) return;
   if (tab.richVisible || tab._richSnapshotPending) return;
@@ -133,9 +148,9 @@ function initClipboardListeners() {
     if (!tab || !tab.richVisible) return;
     const sel = window.getSelection();
     if (sel && sel.toString().length > 0) {
-      mt.clipboard.writeText(sel.toString());
+      writeClipboardText(sel.toString());
     }
   });
 }
 
-module.exports = { doCopy, doPaste, preparePasteData, doSelectAll, showContextMenu, hideContextMenu, initClipboardListeners };
+module.exports = { doCopy, doPaste, preparePasteData, doSelectAll, showContextMenu, hideContextMenu, initClipboardListeners, readClipboardText, writeClipboardText };

@@ -746,7 +746,7 @@ function attachTerminalEventHandlers(pane, term) {
   term.onSelectionChange(() => {
     if (!settings.copyOnSelect) return;
     const sel = term.getSelection();
-    if (sel) mt.clipboard.writeText(sel);
+    if (sel) require('./clipboard').writeClipboardText(sel);
   });
 }
 

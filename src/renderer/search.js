@@ -193,8 +193,7 @@ function initSearchListeners() {
 
     const input = state.searchInput;
     if (isPasteShortcut(e)) {
-      const text = window.mathterm?.clipboard?.readText?.() || '';
-      insertTextIntoSearchInput(text);
+      require('./clipboard').readClipboardText().then(text => insertTextIntoSearchInput(text));
       return;
     }
     if (e.key === 'Escape') {
@@ -242,13 +241,15 @@ function initSearchListeners() {
     if (!tab) return;
     const searchOwnedByPane = isRichSearchMode(tab) ? tab.richSearchOpen : tab.searchOpen;
     if (!searchOwnedByPane) return;
-    const text = e.clipboardData?.getData('text/plain')
-      || window.mathterm?.clipboard?.readText?.()
-      || '';
-    if (!text) return;
+    const text = e.clipboardData?.getData('text/plain') || '';
+    if (!text && !window.mathterm?.clipboard?.readText) return;
     e.preventDefault();
     e.stopPropagation();
-    insertTextIntoSearchInput(text);
+    if (text) {
+      insertTextIntoSearchInput(text);
+      return;
+    }
+    require('./clipboard').readClipboardText().then(fallbackText => insertTextIntoSearchInput(fallbackText));
   }, true);
 
   state.searchInput.addEventListener('input', () => {

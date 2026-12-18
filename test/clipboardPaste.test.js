@@ -1,14 +1,18 @@
 const assert = require('assert');
 const { Terminal } = require('@xterm/xterm');
 
+let activePane = null;
 global.window = { mathterm: { clipboard: {} } };
 for (const mod of ['./state', './settings', './keybindings']) {
   require.cache[require.resolve('../src/renderer/' + mod.slice(2))] = {
-    exports: { getActivePane: () => null, settings: {}, isMac: true, parseShortcut: () => null, formatShortcut: () => '' }
+    exports: { getActivePane: () => activePane, settings: {}, isMac: true, parseShortcut: () => null, formatShortcut: () => '' }
   };
 }
+require.cache[require.resolve('../src/renderer/search')] = {
+  exports: { isSearchBarOpen: () => false, insertTextIntoSearchInput: () => false }
+};
 
-const { preparePasteData } = require('../src/renderer/clipboard');
+const { doCopy, doPaste, preparePasteData } = require('../src/renderer/clipboard');
 
 // An app that enabled DECSET 2004 still gets the markers.
 assert.strictEqual(
@@ -50,14 +54,38 @@ assert.strictEqual(
 // Missing terminal falls back to the safe, unbracketed form.
 assert.strictEqual(preparePasteData({}, 'x\ny'), 'x\ry');
 
-// A real xterm.js terminal tracks the mode off the wire.
-const term = new Terminal({ allowProposedApi: true });
-assert.strictEqual(term.modes.bracketedPasteMode, false);
-term.write('\x1b[?2004h', () => {
+async function runAsyncTests() {
+  // Electron 44+ returns Promises from clipboard read/write methods.
+  let pasted = '';
+  activePane = {
+    term: { modes: { bracketedPasteMode: false } },
+    ptyProc: { write: data => { pasted += data; } }
+  };
+  window.mathterm.clipboard.readText = () => Promise.resolve('a\r\nb');
+  await doPaste();
+  assert.strictEqual(pasted, 'a\rb');
+
+  let copied = '';
+  activePane = { term: { getSelection: () => 'selected text' } };
+  window.mathterm.clipboard.writeText = text => {
+    copied = text;
+    return Promise.resolve();
+  };
+  await doCopy();
+  assert.strictEqual(copied, 'selected text');
+
+  // A real xterm.js terminal tracks the mode off the wire.
+  const term = new Terminal({ allowProposedApi: true });
+  assert.strictEqual(term.modes.bracketedPasteMode, false);
+  await new Promise(resolve => term.write('\x1b[?2004h', resolve));
   assert.strictEqual(term.modes.bracketedPasteMode, true);
-  term.write('\x1b[?2004l', () => {
-    assert.strictEqual(term.modes.bracketedPasteMode, false);
-    term.dispose();
-    console.log('clipboard paste tests passed');
-  });
+  await new Promise(resolve => term.write('\x1b[?2004l', resolve));
+  assert.strictEqual(term.modes.bracketedPasteMode, false);
+  term.dispose();
+  console.log('clipboard paste tests passed');
+}
+
+runAsyncTests().catch(err => {
+  console.error(err);
+  process.exitCode = 1;
 });
